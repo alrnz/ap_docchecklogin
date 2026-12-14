@@ -12,7 +12,7 @@
 
 $EM_CONF[$_EXTKEY] = [
     'title' => 'DocCheck Login',
-    'description' => 'Official DocCheck Login Extension for TYPO3 9 - 10',
+    'description' => 'DocCheck Basic OAuth login for TYPO3 12 (staging)',
     'category' => 'plugin',
     'shy' => false,
     'version' => '3.0.0',
@@ -38,6 +38,7 @@ $EM_CONF[$_EXTKEY] = [
             'tgr_doccheck' => '',
         ],
         'depends' => [
+            'typo3' => '12.4.0-12.4.99',
         ],
         'suggests' => [],
     ],

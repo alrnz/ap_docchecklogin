@@ -1,6 +1,6 @@
 <?php
 
-if (!defined('TYPO3_MODE')) {
+if (!defined('TYPO3')) {
     die('Access denied.');
 }
 
@@ -8,25 +8,22 @@ if (!defined('TYPO3_MODE')) {
     'ap_docchecklogin',
     'DocCheckAuthentication',
     [
-        \Antwerpes\ApDocchecklogin\Controller\DocCheckAuthenticationController::class => 'main, loggedIn, loginForm',
+        \Antwerpes\ApDocchecklogin\Controller\DocCheckAuthenticationController::class => 'main',
     ],
     // non-cacheable actions
     [
-        \Antwerpes\ApDocchecklogin\Controller\DocCheckAuthenticationController::class => 'main, loggedIn',
+        \Antwerpes\ApDocchecklogin\Controller\DocCheckAuthenticationController::class => 'main',
     ]
 );
 
-// Add the service
-\TYPO3\CMS\Core\Utility\ExtensionManagementUtility::addService('ap_docchecklogin', 'auth', 'Antwerpes\\ApDocchecklogin\\DocCheckAuthenticationService', [
-    'title'       => 'DocCheck Authentication Service',
-    'description' => 'Authenticates users through the DocCheck Authentication Service',
-    'subtype'     => 'getUserFE,authUserFE',
-    'available'   => true,
-    'priority'    => 60,
-    'quality'     => 60,
-    'os'          => '',
-    'exec'        => '',
-    'className'   => 'Antwerpes\\ApDocchecklogin\\DocCheckAuthenticationService',
-]);
-
-$GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['tslib/class.tslib_fe.php']['initFEuser'][] = 'Antwerpes\ApDocchecklogin\DocCheckAuthenticationService->bypassLoginForCrawling';
+\TYPO3\CMS\Core\Utility\ExtensionManagementUtility::addService(
+    'ap_docchecklogin', 'auth', \Antwerpes\ApDocchecklogin\DocCheckAuthenticationService::class,
+    [
+        'title' => 'DocCheckAuthenticationService',
+        'subtype' => 'getUserFE,authUserFE',
+        'available' => true,
+        'priority' => 80,
+        'quality' => 60,
+        'className' => \Antwerpes\ApDocchecklogin\DocCheckAuthenticationService::class,
+    ]
+);
