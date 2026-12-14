@@ -1,0 +1,10 @@
+<f:if condition="{loggedIn}">
+    <f:then>
+        <f:translate key="loggedInText" />
+        <f:link.page pageUid="32" additionalParams="{logintype: 'logout'}"><f:translate key="logout" /></f:link.page>
+    </f:then>
+    <f:else>
+        <f:asset.script identifier="doccheck-login" src="https://dccdn.de/static.doccheck.com/components/login-button/@latest/main.js" />
+        <dc-login-button base="{startOrigin}" language="de" loginClientId="{clientId}" redirectUri="{redirectUri}"></dc-login-button>
+    </f:else>
+</f:if>

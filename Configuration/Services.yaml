@@ -1,0 +1,13 @@
+services:
+  Antwerpes\ApDocchecklogin\DocCheckAuthenticationService:
+    public: true
+    shared: false
+    tags:
+      - name: event.listener
+        identifier: 'ap_docchecklogin/verified-login'
+        event: TYPO3\CMS\Core\Authentication\Event\BeforeRequestTokenProcessedEvent
+
+  Antwerpes\ApDocchecklogin\Controller\DocCheckAuthenticationController:
+    public: true
+    autowire: true
+    autoconfigure: true
