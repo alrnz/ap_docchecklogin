@@ -19,6 +19,11 @@ function check(bool $result): void
     }
 }
 
+$template = file_get_contents(dirname(__DIR__) . '/Resources/Private/Templates/DocCheckAuthentication/Main.html');
+check(str_contains($template, 'https://dccdn.de/static.doccheck.com/components/login-button/@latest/main.js'));
+check(str_contains($template, '<dc-login-button ') && !str_contains($template, ' state='));
+check(str_contains($template, 'loginClientId="{clientId}"') && str_contains($template, 'redirectUri="{redirectUri}"'));
+
 $http = new class extends RequestFactory {
     public int $calls = 0;
     public int $status = 200;
@@ -33,6 +38,8 @@ $http = new class extends RequestFactory {
         check($options['allow_redirects'] === false && $options['http_errors'] === false);
         check($options['form_params']['redirect_uri'] === Login::CALLBACK);
         check($options['form_params']['grant_type'] === 'authorization_code');
+        check($options['form_params']['client_id'] === 'test' && $options['form_params']['code'] === 'synthetic');
+        check(!empty($options['form_params']['client_secret']) && count($options['form_params']) === 5);
         if (!$this->status) {
             throw new RuntimeException('Offline');
         }
@@ -40,17 +47,22 @@ $http = new class extends RequestFactory {
     }
 };
 $config = ['clientId' => 'test', 'clientSecret' => bin2hex(random_bytes(16))];
-$pending = ['state' => bin2hex(random_bytes(32)), 'expires' => time() + 60];
-$query = ['code' => 'synthetic', 'state' => $pending['state']];
+$pending = ['clientId' => $config['clientId'], 'expires' => time() + 60];
+$query = ['code' => 'synthetic'];
+check(Login::CALLBACK === 'https://staging.eisenexperten.de/fachkreise/dc');
 check(Login::configured(new Uri(Login::CALLBACK), $config));
 check(!Login::configured(new Uri('https://example.org/'), $config));
 check(!Login::configured(new Uri(Login::CALLBACK), []));
-foreach ([[], ['code' => ''], ['code' => []], ['state' => 'wrong'], ['error' => 'denied']] as $invalid) {
+foreach ([[], ['code' => ''], ['code' => []], ['error' => 'denied']] as $invalid) {
     check(!Login::verify($http, $config, $pending, $invalid ? $invalid + $query : []));
 }
 check(!Login::verify($http, $config, ['expires' => 0] + $pending, $query));
+check(!Login::verify($http, $config, [], $query));
+check(!Login::verify($http, $config, ['clientId' => 'other'] + $pending, $query));
 check($http->calls === 0);
 check(Login::verify($http, $config, $pending, $query));
+check(Login::verify($http, $config, $pending, $query + ['extra' => 'ignored']));
+check($http->calls === 2);
 foreach ([400, 302, 500, 0] as $http->status) {
     check(!Login::verify($http, $config, $pending, $query));
 }

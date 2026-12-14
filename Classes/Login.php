@@ -34,10 +34,10 @@ final class Login
 
     public static function verify(RequestFactory $http, array $config, array $pending, array $query): bool
     {
-        if (isset($query['error']) || isset($query['dc'])
+        if (isset($query['error'])
             || !is_string($query['code'] ?? null) || trim($query['code']) === ''
-            || !is_string($query['state'] ?? null) || empty($pending['state'])
-            || ($pending['expires'] ?? 0) <= time() || !hash_equals($pending['state'], $query['state'])
+            || empty($pending['clientId']) || $pending['clientId'] !== $config['clientId']
+            || ($pending['expires'] ?? 0) <= time()
         ) {
             return false;
         }

@@ -60,10 +60,13 @@ final class DocCheckAuthenticationController extends ActionController
                 ->setLinkAccessRestrictedPages(true)->build());
         }
 
-        $state = bin2hex(random_bytes(32));
-        $fe->setSessionData(Login::class, ['state' => $state, 'expires' => time() + 600, 'target' => $target]);
+        // DocCheck Basic does not return OAuth state. Keep the target in this FE session only.
+        $fe->setSessionData(Login::class, [
+            'clientId' => $config['clientId'],
+            'expires' => time() + 600,
+            'target' => $target,
+        ]);
         $this->view->assignMultiple([
-            'state' => $state,
             'clientId' => $config['clientId'],
             'redirectUri' => Login::CALLBACK,
         ]);
