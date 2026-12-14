@@ -16,7 +16,7 @@ $GLOBALS['TCA']['tt_content']['types']['list']['subtypes_addlist'][$pluginSignat
  * Plugin
  */
 \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
-    'Antwerpes.ApDocchecklogin',
+    'ap_docchecklogin',
     'DocCheckAuthentication',
     'LLL:EXT:ap_docchecklogin/Resources/Private/Language/locallang_db.xlf:pluginName'
 );
