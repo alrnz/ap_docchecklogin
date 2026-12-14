@@ -21,7 +21,7 @@ function check(bool $result): void
 
 $template = file_get_contents(dirname(__DIR__) . '/Resources/Private/Templates/DocCheckAuthentication/Main.html');
 check(str_contains($template, 'https://dccdn.de/static.doccheck.com/components/login-button/@latest/main.js'));
-check(str_contains($template, '<dc-login-button ') && !str_contains($template, ' state='));
+check(str_contains($template, '<dc-login-button base="{startOrigin}" ') && !str_contains($template, ' state='));
 check(str_contains($template, 'loginClientId="{clientId}"') && str_contains($template, 'redirectUri="{redirectUri}"'));
 
 $http = new class extends RequestFactory {
@@ -39,7 +39,7 @@ $http = new class extends RequestFactory {
         check($options['form_params']['redirect_uri'] === Login::CALLBACK);
         check($options['form_params']['grant_type'] === 'authorization_code');
         check($options['form_params']['client_id'] === 'test' && $options['form_params']['code'] === 'synthetic');
-        check(!empty($options['form_params']['client_secret']) && count($options['form_params']) === 5);
+        check(!empty($options['form_params']['client_secret']) && count($options['form_params']) === 6);
         if (!$this->status) {
             throw new RuntimeException('Offline');
         }
@@ -47,7 +47,7 @@ $http = new class extends RequestFactory {
     }
 };
 $config = ['clientId' => 'test', 'clientSecret' => bin2hex(random_bytes(16))];
-$pending = ['clientId' => $config['clientId'], 'expires' => time() + 60];
+$pending = ['verifier' => Login::newVerifier(), 'clientId' => $config['clientId'], 'expires' => time() + 60];
 $query = ['code' => 'synthetic'];
 check(Login::CALLBACK === 'https://staging.eisenexperten.de/fachkreise/dc');
 check(Login::configured(new Uri(Login::CALLBACK), $config));

@@ -69,6 +69,7 @@ final class DocCheckAuthenticationController extends ActionController
         $this->view->assignMultiple([
             'clientId' => $config['clientId'],
             'redirectUri' => Login::CALLBACK,
+            'startOrigin' => Login::ORIGIN,
         ]);
         return $this->htmlResponse();
     }

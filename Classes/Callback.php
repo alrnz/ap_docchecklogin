@@ -18,7 +18,11 @@ final class Callback implements MiddlewareInterface
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         $uri = $request->getUri();
-        if ($uri->getPath() !== '/fachkreise/dc') {
+        // The unmodified German button resolves /de/authorize against its configured base.
+        $start = $uri->getPath() === '/de/authorize';
+        if (($start && $uri->getScheme() . '://' . $uri->getAuthority() !== Login::ORIGIN)
+            || (!$start && $uri->getPath() !== '/fachkreise/dc')
+        ) {
             return $handler->handle($request);
         }
 
@@ -32,6 +36,23 @@ final class Callback implements MiddlewareInterface
         ) {
             return $denied;
         }
+        if ($start) {
+            $params = $request->getQueryParams();
+            if (($params['response_type'] ?? null) !== 'code'
+                || ($params['client_id'] ?? null) !== $config['clientId']
+                || ($params['redirect_uri'] ?? null) !== Login::CALLBACK
+                || ($pending['clientId'] ?? null) !== $config['clientId']
+                || ($pending['expires'] ?? 0) <= time() || isset($pending['verifier'])
+            ) {
+                return $denied;
+            }
+            $pending['verifier'] = Login::newVerifier();
+            $fe->setAndSaveSessionData(Login::class, $pending);
+            return (new RedirectResponse(Login::authorizationUrl($config['clientId'], $pending['verifier']), 303))
+                ->withHeader('Cache-Control', 'no-store')->withHeader('Referrer-Policy', 'no-referrer');
+        }
+
+        // Consume before exchanging the code, including on failure. No unbound fallback.
         $fe->setAndSaveSessionData(Login::class, null);
         if (!Login::verify(GeneralUtility::makeInstance(RequestFactory::class), $config, $pending, $request->getQueryParams())) {
             return $denied;

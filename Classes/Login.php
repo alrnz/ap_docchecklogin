@@ -9,7 +9,7 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 
 final class Login
 {
-    private const ORIGIN = 'https://staging.eisenexperten.de';
+    public const ORIGIN = 'https://staging.eisenexperten.de';
     public const CALLBACK = self::ORIGIN . '/fachkreise/dc';
 
     public static function configured(UriInterface $uri, array $config): bool
@@ -32,11 +32,39 @@ final class Login
             && !preg_match('/[\x00-\x1f\x7f\\\\]/', $decoded) ? $url : '';
     }
 
-    public static function verify(RequestFactory $http, array $config, array $pending, array $query): bool
+    public static function newVerifier(): string
     {
+        return self::base64Url(random_bytes(32));
+    }
+
+    private static function base64Url(string $bytes): string
+    {
+        return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    }
+
+    public static function authorizationUrl(string $clientId, #[\SensitiveParameter] string $verifier): string
+    {
+        // Never forward browser parameters to the provider.
+        return 'https://auth.doccheck.com/de/authorize?' . http_build_query([
+            'response_type' => 'code',
+            'client_id' => $clientId,
+            'redirect_uri' => self::CALLBACK,
+            'code_challenge' => self::base64Url(hash('sha256', $verifier, true)),
+            'code_challenge_method' => 'S256',
+        ], '', '&', PHP_QUERY_RFC3986);
+    }
+
+    public static function verify(
+        RequestFactory $http,
+        #[\SensitiveParameter] array $config,
+        #[\SensitiveParameter] array $pending,
+        #[\SensitiveParameter] array $query
+    ): bool {
         if (isset($query['error'])
             || !is_string($query['code'] ?? null) || trim($query['code']) === ''
             || empty($pending['clientId']) || $pending['clientId'] !== $config['clientId']
+            || !is_string($pending['verifier'] ?? null)
+            || !preg_match('/^[A-Za-z0-9_-]{43}$/D', $pending['verifier'])
             || ($pending['expires'] ?? 0) <= time()
         ) {
             return false;
@@ -46,11 +74,13 @@ final class Login
                 'allow_redirects' => false,
                 'http_errors' => false,
                 'timeout' => 8,
+                'debug' => false,
                 'form_params' => [
                     'client_id' => $config['clientId'],
                     'client_secret' => $config['clientSecret'],
                     'grant_type' => 'authorization_code',
                     'code' => $query['code'],
+                    'code_verifier' => $pending['verifier'],
                     'redirect_uri' => self::CALLBACK,
                 ],
             ]);

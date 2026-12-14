@@ -5,6 +5,6 @@
     </f:then>
     <f:else>
         <f:asset.script identifier="doccheck-login" src="https://dccdn.de/static.doccheck.com/components/login-button/@latest/main.js" />
-        <dc-login-button language="de" loginClientId="{clientId}" redirectUri="{redirectUri}"></dc-login-button>
+        <dc-login-button base="{startOrigin}" language="de" loginClientId="{clientId}" redirectUri="{redirectUri}"></dc-login-button>
     </f:else>
 </f:if>
